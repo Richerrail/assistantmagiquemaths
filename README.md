@@ -101,6 +101,9 @@ python -m http.server 8000
 # Puis ouvre http://localhost:8000
 ```
 
+### Méthode 4 : Ouvrir directement de mon github
+clique sur le lien suivant: https://richerrail.github.io/assistantmagiquemaths/
+
 > ⚠️ **Note** : La synthèse vocale nécessite une interaction utilisateur initiale (clic sur la page) sur certains navigateurs modernes.
 
 ---
