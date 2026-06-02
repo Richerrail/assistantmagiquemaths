@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Assistant Magique des Maths</title>
+    <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6B35;
+            --secondary: #00B4D8;
+            --accent: #FFD60A;
+            --bg: #FFF9F0;
+            --text: #2D3436;
+            --card-bg: #FFFFFF;
+            --success: #2ECC71;
+            --error: #E74C3C;
+            --purple: #9B59B6;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Comic Neue", cursive;
+            background: var(--bg);
+            min-height: 100vh;
+            color: var(--text);
+            overflow-x: hidden;
+        }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+        @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+        @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+        @keyframes slideIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes popIn { 0%{transform:scale(0)} 80%{transform:scale(1.1)} 100%{transform:scale(1)} }
+        @keyframes confetti-fall { 0%{transform:translateY(-100px) rotate(0deg);opacity:1} 100%{transform:translateY(100vh) rotate(720deg);opacity:0} }
+        @keyframes sparkle-anim { 0%{opacity:0;transform:scale(0) rotate(0deg)} 50%{opacity:1;transform:scale(1) rotate(180deg)} 100%{opacity:0;transform:scale(0) rotate(360deg)} }
+        .sparkle { position:fixed; pointer-events:none; font-size:2rem; animation:sparkle-anim 1s ease-out forwards; z-index:1000; }
+        .confetti { position:absolute; width:10px; height:10px; animation:confetti-fall 3s ease-out forwards; }
+        .header { background: linear-gradient(135deg, var(--primary), var(--purple)); color: white; padding: 1.5rem; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.1); position: relative; overflow: hidden; }
+        .header h1 { font-size: 2.2rem; animation: float 3s ease-in-out infinite; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
+        .header p { font-size: 1.2rem; margin-top: 0.5rem; opacity: 0.95; }
+        .stars-top { position: absolute; top: 10px; right: 20px; font-size: 1.5rem; }
+        .score-board { display: flex; justify-content: center; gap: 2rem; padding: 1rem; background: white; margin: 1rem auto; max-width: 600px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .score-item { text-align: center; padding: 0.5rem 1.5rem; border-radius: 15px; font-size: 1.2rem; font-weight: bold; }
+        .score-item.stars-count { background: #FFF3CD; color: #856404; }
+        .score-item.level { background: #D1ECF1; color: #0C5460; }
+        .container { max-width: 900px; margin: 0 auto; padding: 1rem; }
+        .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .mode-card { background: var(--card-bg); border-radius: 25px; padding: 2rem; text-align: center; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 8px 25px rgba(0,0,0,0.1); border: 4px solid transparent; user-select: none; }
+        .mode-card:hover { transform: translateY(-5px); box-shadow: 0 12px 30px rgba(0,0,0,0.15); border-color: var(--secondary); }
+        .mode-card.active { border-color: var(--secondary); background: #E0F7FA; }
+        .mode-icon { font-size: 4rem; margin-bottom: 1rem; animation: bounce 2s ease-in-out infinite; }
+        .mode-title { font-size: 1.4rem; color: var(--primary); margin-bottom: 0.5rem; }
+        .mode-desc { color: #666; font-size: 1rem; }
+        .game-area { background: var(--card-bg); border-radius: 25px; padding: 2rem; box-shadow: 0 8px 25px rgba(0,0,0,0.1); margin-bottom: 2rem; display: none; animation: slideIn 0.5s ease-out; }
+        .game-area.active { display: block; }
+        .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+        .game-title { font-size: 1.8rem; color: var(--primary); }
+        .progress-bar { width: 100%; height: 20px; background: #E8E8E8; border-radius: 10px; overflow: hidden; margin-bottom: 1.5rem; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--secondary), var(--primary)); border-radius: 10px; transition: width 0.5s ease; width: 0%; }
+        .exercise-container { text-align: center; }
+        .instruction { font-size: 1.4rem; color: var(--text); margin-bottom: 1.5rem; padding: 1rem; background: #FFF3CD; border-radius: 15px; border-left: 5px solid var(--accent); }
+        .problem-box { background: #E8F8F5; border-radius: 20px; padding: 2rem; margin: 1.5rem 0; border: 3px solid var(--secondary); font-size: 1.5rem; line-height: 2; }
+        .problem-text { font-size: 1.6rem; color: var(--text); margin-bottom: 1rem; }
+        .problem-step { display: inline-block; background: white; border-radius: 12px; padding: 0.5rem 1rem; margin: 0.3rem; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .answer-input { width: 200px; padding: 1rem; font-size: 2rem; font-family: "Comic Neue", cursive; font-weight: bold; text-align: center; border: 4px solid var(--secondary); border-radius: 15px; outline: none; transition: all 0.3s ease; }
+        .answer-input:focus { border-color: var(--primary); box-shadow: 0 0 15px rgba(255, 107, 53, 0.3); transform: scale(1.05); }
+        .answer-input.correct { border-color: var(--success); background: #D4EDDA; }
+        .answer-input.wrong { border-color: var(--error); background: #F8D7DA; animation: shake 0.5s ease; }
+        .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+        .choice-btn { background: white; border: 3px solid var(--secondary); border-radius: 15px; padding: 1rem; font-size: 1.5rem; font-family: "Comic Neue", cursive; cursor: pointer; transition: all 0.3s ease; font-weight: bold; }
+        .choice-btn:hover { background: var(--secondary); color: white; transform: scale(1.05); }
+        .choice-btn.correct { background: var(--success); border-color: var(--success); color: white; animation: bounce 0.5s ease; }
+        .choice-btn.wrong { background: var(--error); border-color: var(--error); color: white; animation: shake 0.5s ease; }
+        .btn-group { display: flex; justify-content: center; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; }
+        .btn { padding: 0.8rem 2rem; font-size: 1.2rem; font-family: "Comic Neue", cursive; font-weight: bold; border: none; border-radius: 50px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), #E85D04); color: white; }
+        .btn-secondary { background: linear-gradient(135deg, var(--secondary), #0077B6); color: white; }
+        .btn-accent { background: linear-gradient(135deg, var(--accent), #F4D03F); color: var(--text); }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+        .btn:active { transform: translateY(0); }
+        .feedback { margin: 1.5rem 0; padding: 1rem; border-radius: 15px; font-size: 1.3rem; font-weight: bold; display: none; animation: slideIn 0.3s ease; }
+        .feedback.show { display: block; }
+        .feedback.success { background: #D4EDDA; color: #155724; border: 2px solid var(--success); }
+        .feedback.error { background: #F8D7DA; color: #721C24; border: 2px solid var(--error); }
+        .feedback.hint { background: #D1ECF1; color: #0C5460; border: 2px solid var(--secondary); }
+        .mascot { font-size: 5rem; text-align: center; margin: 1rem 0; animation: float 3s ease-in-out infinite; }
+        .speech-bubble { position: relative; background: white; border-radius: 20px; padding: 1.5rem; margin: 1rem auto; max-width: 600px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border: 3px solid var(--secondary); }
+        .speech-bubble::after { content: ""; position: absolute; bottom: -15px; left: 50%; transform: translateX(-50%); border-width: 15px 15px 0; border-style: solid; border-color: var(--secondary) transparent transparent transparent; }
+        .celebration { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; display: none; }
+        .celebration.active { display: block; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: white; border-radius: 30px; padding: 3rem; text-align: center; max-width: 500px; width: 90%; animation: bounce 0.5s ease; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+        .modal h2 { font-size: 2.5rem; color: var(--primary); margin-bottom: 1rem; }
+        .modal .big-emoji { font-size: 5rem; margin: 1rem 0; }
+        .hint-btn { background: #FFF3CD; border: 2px solid var(--accent); color: #856404; padding: 0.5rem 1rem; border-radius: 20px; cursor: pointer; font-family: "Comic Neue", cursive; font-weight: bold; font-size: 1rem; transition: all 0.3s ease; }
+        .hint-btn:hover { background: var(--accent); transform: scale(1.05); }
+        .voice-btn { background: linear-gradient(135deg, #9B59B6, #8E44AD); color: white; border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 1.5rem; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; }
+        .voice-btn:hover { transform: scale(1.1); box-shadow: 0 4px 15px rgba(155, 89, 182, 0.4); }
+        .timer { font-size: 1.5rem; font-weight: bold; color: var(--primary); background: #FFF3CD; padding: 0.5rem 1rem; border-radius: 15px; }
+        .streak { font-size: 1.3rem; color: var(--purple); font-weight: bold; }
+        .visual-aid { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+        .visual-item { font-size: 2.5rem; animation: popIn 0.3s ease; }
+        @media (max-width: 600px) { .header h1 { font-size: 1.5rem; } .mode-title { font-size: 1.2rem; } .problem-text { font-size: 1.3rem; } .answer-input { width: 150px; font-size: 1.5rem; } }
+    </style>
+</head>
+<body>
+    <div class="celebration" id="celebration"></div>
+    <div class="modal-overlay" id="levelModal">
+        <div class="modal">
+            <div class="big-emoji">&#127881;&#127942;&#127881;</div>
+            <h2>Bravo ! Niveau termine !</h2>
+            <p style="font-size: 1.3rem; margin: 1rem 0;">Tu as gagne <span id="modalStars">&#11088;</span> etoiles !</p>
+            <p style="font-size: 1.1rem; color: #666;">Tu es un genie des maths !</p>
+            <button class="btn btn-primary" id="nextLevelBtn" style="margin-top: 1.5rem;">Niveau suivant &#10132;</button>
+        </div>
+    </div>
+    <header class="header">
+        <div class="stars-top">&#11088;&#11088;&#11088;</div>
+        <h1>&#127775; Mon Assistant Magique des Maths &#127775;</h1>
+        <p>Resous des problemes et deviens un champion !</p>
+    </header>
+    <div class="score-board">
+        <div class="score-item stars-count">&#11088; <span id="starCount">0</span> etoiles</div>
+        <div class="score-item level">&#127919; Niveau <span id="levelNum">1</span></div>
+        <div class="score-item streak" id="streakDisplay">&#128293; Serie: 0</div>
+    </div>
+    <div class="container">
+        <div id="modeSelection">
+            <div class="speech-bubble">
+                <p style="font-size: 1.3rem;">&#128075; Salut champion ! Choisis ton defi :</p>
+            </div>
+            <div class="mascot">&#129497;</div>
+            <div class="modes">
+                <div class="mode-card" data-mode="problems">
+                    <div class="mode-icon">&#129513;</div>
+                    <div class="mode-title">Problemes enigmes</div>
+                    <div class="mode-desc">Des histoires avec des nombres a trouver. Reflechis bien !</div>
+                </div>
+                <div class="mode-card" data-mode="quick">
+                    <div class="mode-icon">&#9889;</div>
+                    <div class="mode-title">Calcul rapide</div>
+                    <div class="mode-desc">Reponds le plus vite possible ! Des additions, soustractions et multiplications.</div>
+                </div>
+                <div class="mode-card" data-mode="logic">
+                    <div class="mode-icon">&#129504;</div>
+                    <div class="mode-title">Logique et suites</div>
+                    <div class="mode-desc">Trouve la suite de nombres ou resous des enigmes logiques.</div>
+                </div>
+                <div class="mode-card" data-mode="visual">
+                    <div class="mode-icon">&#128064;</div>
+                    <div class="mode-title">Comptage visuel</div>
+                    <div class="mode-desc">Compte avec des images et des formes. Amusant et facile !</div>
+                </div>
+            </div>
+        </div>
+        <div id="gameArea" class="game-area">
+            <div class="game-header">
+                <h2 class="game-title" id="gameTitle">&#129513; Problemes enigmes</h2>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                    <div class="timer" id="timer">&#9201; 0s</div>
+                    <button class="voice-btn" id="voiceBtn" title="Ecouter">&#128266;</button>
+                </div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progressBar"></div></div>
+            <div class="exercise-container" id="exerciseContainer"></div>
+            <div class="feedback" id="feedback"></div>
+            <div class="btn-group">
+                <button class="hint-btn" id="hintBtn">&#128161; Besoin d'aide ?</button>
+                <button class="btn btn-secondary" id="checkBtn">&#9989; Verifier</button>
+                <button class="btn btn-primary" id="nextBtn" style="display:none;">&#10132; Suivant</button>
+            </div>
+        </div>
+        <div style="text-align: center; margin-top: 2rem;">
+            <button class="btn btn-accent" id="homeBtn" style="display:none;">&#127968; Retour au menu</button>
+        </div>
+    </div>
+    <script>
+        var exercises = {
+            problems: [
+                {
+                    instruction: "Lis ce probleme et trouve la reponse :",
+                    problem: "Pierre achete 10 pommes. Il en mange la moitie. Il en donne 2 a un ami. Sur le chemin, il en echappe 3. Combien lui reste-t-il de pommes ?",
+                    answer: 0,
+                    hint: "10 pommes - 5 mangees - 2 donnees - 3 echappees = ?",
+                    visual: ["&#127822;","&#127822;","&#127822;","&#127822;","&#127822;","&#127822;","&#127822;","&#127822;","&#127822;","&#127822;"],
+                    explanation: "10 - 5 (moitie) - 2 (donnees) - 3 (echappees) = 0 pomme !"
+                },
+                {
+                    instruction: "Resous ce probleme :",
+                    problem: "Marie a 24 bonbons. Elle en donne le tiers a sa soeur. Elle en mange 4. Elle en donne 3 a son cousin. Combien lui reste-t-il de bonbons ?",
+                    answer: 9,
+                    hint: "24 bonbons. Le tiers de 24 c'est 8. Puis 8 + 4 + 3 = 15. 24 - 15 = ?",
+                    visual: ["&#127852;","&#127852;","&#127852;","&#127852;","&#127852;","&#127852;","&#127852;","&#127852;","&#127852;","&#127852;","&#127852;","&#127852;"],
+                    explanation: "24 - 8 (tiers) - 4 (manges) - 3 (donnes) = 9 bonbons !"
+                },
+                {
+                    instruction: "Trouve la reponse :",
+                    problem: "Dans une classe de 25 eleves, 12 sont des filles. 5 eleves sont absents aujourd'hui. Combien y a-t-il de garcons presents ?",
+                    answer: 8,
+                    hint: "25 eleves - 12 filles = 13 garcons. 13 - 5 absents = ?",
+                    visual: [],
+                    explanation: "25 - 12 = 13 garcons. 13 - 5 absents = 8 garcons presents !"
+                },
+                {
+                    instruction: "Calcule bien :",
+                    problem: "Un train part a 8h15. Le voyage dure 2h30. Il fait un arret de 15 minutes. A quelle heure arrive-t-il ?",
+                    answer: 11100,
+                    hint: "8h15 + 2h30 = 10h45. + 15 minutes = ?",
+                    visual: [],
+                    explanation: "8h15 + 2h30 = 10h45. 10h45 + 15min = 11h00 !",
+                    isTime: true
+                },
+                {
+                    instruction: "Reflechis bien :",
+                    problem: "Luc a 3 pieces de 2 euros, 4 pieces de 1 euro et 5 pieces de 50 centimes. Combien d'argent a-t-il en tout ?",
+                    answer: 1050,
+                    hint: "3 x 2 euros = 6 euros. 4 x 1 euro = 4 euros. 5 x 50 centimes = 2,50 euros. Total en centimes ?",
+                    visual: ["&#128176;","&#128176;","&#128176;"],
+                    explanation: "6 + 4 + 2,50 = 12,50 euros = 1250 centimes !"
+                },
+                {
+                    instruction: "Compte bien :",
+                    problem: "Une boite contient 48 crayons. On en retire un quart. Puis on en ajoute 12. Combien y a-t-il de crayons maintenant ?",
+                    answer: 48,
+                    hint: "Un quart de 48 = 12. 48 - 12 = 36. 36 + 12 = ?",
+                    visual: ["&#9999;&#65039;","&#9999;&#65039;","&#9999;&#65039;","&#9999;&#65039;","&#9999;&#65039;","&#9999;&#65039;"],
+                    explanation: "48 - 12 (un quart) + 12 (ajoutes) = 48 crayons !"
+                }
+            ],
+            quick: [
+                {
+                    instruction: "Calcule le plus vite possible !",
+                    problem: "7 x 8 = ?",
+                    answer: 56,
+                    hint: "7 x 7 = 49, donc 7 x 8 = 49 + 7",
+                    visual: [],
+                    explanation: "7 x 8 = 56 !"
+                },
+                {
+                    instruction: "Calcule vite !",
+                    problem: "45 + 27 = ?",
+                    answer: 72,
+                    hint: "45 + 20 = 65, puis 65 + 7",
+                    visual: [],
+                    explanation: "45 + 27 = 72 !"
+                },
+                {
+                    instruction: "Vite vite !",
+                    problem: "100 - 37 = ?",
+                    answer: 63,
+                    hint: "100 - 30 = 70, puis 70 - 7",
+                    visual: [],
+                    explanation: "100 - 37 = 63 !"
+                },
+                {
+                    instruction: "Calcule !",
+                    problem: "9 x 6 = ?",
+                    answer: 54,
+                    hint: "10 x 6 = 60, donc 9 x 6 = 60 - 6",
+                    visual: [],
+                    explanation: "9 x 6 = 54 !"
+                },
+                {
+                    instruction: "Rapide !",
+                    problem: "68 + 25 = ?",
+                    answer: 93,
+                    hint: "68 + 20 = 88, puis 88 + 5",
+                    visual: [],
+                    explanation: "68 + 25 = 93 !"
+                },
+                {
+                    instruction: "Calcule !",
+                    problem: "81 / 9 = ?",
+                    answer: 9,
+                    hint: "9 x 9 = ?",
+                    visual: [],
+                    explanation: "81 / 9 = 9 !"
+                }
+            ],
+            logic: [
+                {
+                    instruction: "Quel nombre vient ensuite dans cette suite ?",
+                    problem: "2, 4, 8, 16, 32, ...",
+                    answer: 64,
+                    hint: "Chaque nombre est multiplie par 2",
+                    visual: [],
+                    explanation: "2 x 2 = 4, 4 x 2 = 8, 8 x 2 = 16, 16 x 2 = 32, 32 x 2 = 64 !"
+                },
+                {
+                    instruction: "Trouve le nombre manquant :",
+                    problem: "3, 6, 9, 12, 15, ?, 21",
+                    answer: 18,
+                    hint: "On ajoute 3 a chaque fois",
+                    visual: [],
+                    explanation: "3 + 3 = 6, 6 + 3 = 9, 9 + 3 = 12, 12 + 3 = 15, 15 + 3 = 18 !"
+                },
+                {
+                    instruction: "Quel est le nombre cache ?",
+                    problem: "1, 1, 2, 3, 5, 8, 13, ?",
+                    answer: 21,
+                    hint: "Chaque nombre est la somme des deux precedents",
+                    visual: [],
+                    explanation: "1+1=2, 1+2=3, 2+3=5, 3+5=8, 5+8=13, 8+13=21 !"
+                },
+                {
+                    instruction: "Trouve la suite :",
+                    problem: "100, 90, 80, 70, ?, 50",
+                    answer: 60,
+                    hint: "On retire 10 a chaque fois",
+                    visual: [],
+                    explanation: "100 - 10 = 90, 90 - 10 = 80, 80 - 10 = 70, 70 - 10 = 60 !"
+                },
+                {
+                    instruction: "Logique !",
+                    problem: "Si 3 chats attrapent 3 souris en 3 minutes, combien de chats faut-il pour attraper 100 souris en 100 minutes ?",
+                    answer: 3,
+                    hint: "3 chats attrapent 3 souris en 3 minutes = 1 chat attrape 1 souris en 3 minutes",
+                    visual: ["&#128008;","&#128008;","&#128008;"],
+                    explanation: "3 chats attrapent 3 souris en 3 minutes. Donc 3 chats attrapent 100 souris en 100 minutes !"
+                },
+                {
+                    instruction: "Trouve le nombre :",
+                    problem: "Je suis un nombre. Si tu me multiplies par 4, j'ai 36. Qui suis-je ?",
+                    answer: 9,
+                    hint: "36 divise par 4",
+                    visual: [],
+                    explanation: "36 / 4 = 9 !"
+                }
+            ],
+            visual: [
+                {
+                    instruction: "Compte les formes et trouve le total :",
+                    problem: "Combien y a-t-il de cercles au total ?",
+                    answer: 12,
+                    hint: "Compte groupe par groupe",
+                    visual: ["&#9899;","&#9899;","&#9899;","&#9899;","&#9899;","&#9899;","&#9899;","&#9899;","&#9899;","&#9899;","&#9899;","&#9899;"],
+                    explanation: "Il y a 12 cercles noirs !"
+                },
+                {
+                    instruction: "Compte les etoiles :",
+                    problem: "Combien y a-t-il d'etoiles au total ?",
+                    answer: 15,
+                    hint: "Compte par groupes de 5",
+                    visual: ["&#11088;","&#11088;","&#11088;","&#11088;","&#11088;","&#11088;","&#11088;","&#11088;","&#11088;","&#11088;","&#11088;","&#11088;","&#11088;","&#11088;","&#11088;"],
+                    explanation: "15 etoiles au total !"
+                },
+                {
+                    instruction: "Compte les coeurs :",
+                    problem: "Si j'ai 3 groupes de 4 coeurs, combien ai-je de coeurs au total ?",
+                    answer: 12,
+                    hint: "3 x 4 = ?",
+                    visual: ["&#10084;&#65039;","&#10084;&#65039;","&#10084;&#65039;","&#10084;&#65039;","&#10084;&#65039;","&#10084;&#65039;","&#10084;&#65039;","&#10084;&#65039;","&#10084;&#65039;","&#10084;&#65039;","&#10084;&#65039;","&#10084;&#65039;"],
+                    explanation: "3 x 4 = 12 coeurs !"
+                },
+                {
+                    instruction: "Compte les triangles :",
+                    problem: "Combien y a-t-il de triangles dans cette figure ? (Petits et grands)",
+                    answer: 5,
+                    hint: "Compte les petits triangles seuls, puis les grands",
+                    visual: ["&#9651;","&#9651;","&#9651;","&#9651;"],
+                    explanation: "4 petits triangles + 1 grand triangle = 5 triangles au total !"
+                },
+                {
+                    instruction: "Compte les carres :",
+                    problem: "Dans une grille de 3x3, combien y a-t-il de carres au total ? (Petits et grands)",
+                    answer: 14,
+                    hint: "9 petits carres + 4 carres de 2x2 + 1 grand carre de 3x3",
+                    visual: ["&#9634;","&#9634;","&#9634;","&#9634;","&#9634;","&#9634;","&#9634;","&#9634;","&#9634;"],
+                    explanation: "9 + 4 + 1 = 14 carres au total !"
+                },
+                {
+                    instruction: "Compte les billes :",
+                    problem: "J'ai 4 boites. Dans chaque boite, il y a 6 billes. Combien de billes ai-je au total ?",
+                    answer: 24,
+                    hint: "4 x 6 = ?",
+                    visual: ["&#128308;","&#128308;","&#128308;","&#128308;","&#128308;","&#128308;"],
+                    explanation: "4 x 6 = 24 billes !"
+                }
+            ]
+        };
+
+        var currentMode = '';
+        var currentExerciseIndex = 0;
+        var stars = 0;
+        var level = 1;
+        var streak = 0;
+        var attempts = 0;
+        var currentExercise = null;
+        var selectedChoice = null;
+        var startTime = 0;
+        var timerInterval = null;
+
+        var modeSelection = document.getElementById('modeSelection');
+        var gameArea = document.getElementById('gameArea');
+        var exerciseContainer = document.getElementById('exerciseContainer');
+        var feedbackEl = document.getElementById('feedback');
+        var progressBar = document.getElementById('progressBar');
+        var gameTitle = document.getElementById('gameTitle');
+        var starCount = document.getElementById('starCount');
+        var levelNum = document.getElementById('levelNum');
+        var streakDisplay = document.getElementById('streakDisplay');
+        var checkBtn = document.getElementById('checkBtn');
+        var nextBtn = document.getElementById('nextBtn');
+        var hintBtn = document.getElementById('hintBtn');
+        var homeBtn = document.getElementById('homeBtn');
+        var voiceBtn = document.getElementById('voiceBtn');
+        var nextLevelBtn = document.getElementById('nextLevelBtn');
+        var levelModal = document.getElementById('levelModal');
+        var celebration = document.getElementById('celebration');
+        var timerEl = document.getElementById('timer');
+
+        function init() {
+            document.querySelectorAll('.mode-card').forEach(function(card) {
+                card.addEventListener('click', function() {
+                    var mode = this.getAttribute('data-mode');
+                    selectMode(mode, this);
+                });
+            });
+
+            checkBtn.addEventListener('click', checkAnswer);
+            nextBtn.addEventListener('click', nextExercise);
+            hintBtn.addEventListener('click', showHint);
+            homeBtn.addEventListener('click', goHome);
+            voiceBtn.addEventListener('click', speakCurrent);
+            nextLevelBtn.addEventListener('click', nextLevel);
+
+            document.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    checkAnswer();
+                }
+            });
+        }
+
+        function selectMode(mode, cardElement) {
+            currentMode = mode;
+            currentExerciseIndex = 0;
+            selectedChoice = null;
+            streak = 0;
+            streakDisplay.textContent = String.fromCodePoint(0x1F525) + ' Serie: ' + streak;
+
+            document.querySelectorAll('.mode-card').forEach(function(c) {
+                c.classList.remove('active');
+            });
+            if (cardElement) cardElement.classList.add('active');
+
+            setTimeout(function() {
+                modeSelection.style.display = 'none';
+                gameArea.classList.add('active');
+                homeBtn.style.display = 'inline-block';
+                loadExercise();
+            }, 300);
+        }
+
+        function goHome() {
+            modeSelection.style.display = 'block';
+            gameArea.classList.remove('active');
+            homeBtn.style.display = 'none';
+            document.querySelectorAll('.mode-card').forEach(function(c) {
+                c.classList.remove('active');
+            });
+            stopTimer();
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(function() {
+                var elapsed = Math.floor((Date.now() - startTime) / 1000);
+                timerEl.textContent = String.fromCodePoint(0x23F1) + ' ' + elapsed + 's';
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function loadExercise() {
+            var modeExercises = exercises[currentMode];
+            if (currentExerciseIndex >= modeExercises.length) {
+                showLevelComplete();
+                return;
+            }
+
+            currentExercise = modeExercises[currentExerciseIndex];
+            attempts = 0;
+            selectedChoice = null;
+
+            var progress = ((currentExerciseIndex) / modeExercises.length) * 100;
+            progressBar.style.width = progress + '%';
+
+            var titles = {
+                problems: String.fromCodePoint(0x1F9E9) + " Problemes enigmes",
+                quick: String.fromCodePoint(0x26A1) + " Calcul rapide",
+                logic: String.fromCodePoint(0x1F9E0) + " Logique et suites",
+                visual: String.fromCodePoint(0x1F440) + " Comptage visuel"
+            };
+            gameTitle.textContent = titles[currentMode];
+
+            feedbackEl.className = 'feedback';
+            nextBtn.style.display = 'none';
+            checkBtn.style.display = 'inline-block';
+
+            renderExercise();
+            startTimer();
+
+            setTimeout(function() {
+                speakText(currentExercise.instruction);
+            }, 500);
+        }
+
+        function renderExercise() {
+            exerciseContainer.innerHTML = '';
+
+            var instructionDiv = document.createElement('div');
+            instructionDiv.className = 'instruction';
+            instructionDiv.textContent = currentExercise.instruction;
+            exerciseContainer.appendChild(instructionDiv);
+
+            // Visual aid
+            if (currentExercise.visual && currentExercise.visual.length > 0) {
+                var visualDiv = document.createElement('div');
+                visualDiv.className = 'visual-aid';
+                currentExercise.visual.forEach(function(emoji) {
+                    var item = document.createElement('span');
+                    item.className = 'visual-item';
+                    item.innerHTML = emoji;
+                    visualDiv.appendChild(item);
+                });
+                exerciseContainer.appendChild(visualDiv);
+            }
+
+            // Problem text
+            var problemDiv = document.createElement('div');
+            problemDiv.className = 'problem-box';
+            problemDiv.innerHTML = '<div class="problem-text">' + currentExercise.problem + '</div>';
+            exerciseContainer.appendChild(problemDiv);
+
+            // Answer input or choices
+            if (currentMode === 'quick') {
+                renderQuickChoices();
+            } else {
+                renderInput();
+            }
+        }
+
+        function renderInput() {
+            var inputDiv = document.createElement('div');
+            inputDiv.style.margin = '1.5rem 0';
+            inputDiv.innerHTML = '<input type="number" class="answer-input" id="answerInput" placeholder="?">';
+            exerciseContainer.appendChild(inputDiv);
+            document.getElementById('answerInput').focus();
+        }
+
+        function renderQuickChoices() {
+            var choicesDiv = document.createElement('div');
+            choicesDiv.className = 'choices';
+            choicesDiv.id = 'choicesContainer';
+
+            // Generate 4 choices including the correct answer
+            var choices = [currentExercise.answer];
+            while (choices.length < 4) {
+                var offset = Math.floor(Math.random() * 10) - 5;
+                var wrong = currentExercise.answer + offset;
+                if (wrong !== currentExercise.answer && wrong >= 0 && choices.indexOf(wrong) === -1) {
+                    choices.push(wrong);
+                }
+            }
+            choices.sort(function() { return Math.random() - 0.5; });
+
+            choices.forEach(function(choice) {
+                var btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = choice;
+                btn.addEventListener('click', function() {
+                    selectQuickChoice(this, choice);
+                });
+                choicesDiv.appendChild(btn);
+            });
+
+            exerciseContainer.appendChild(choicesDiv);
+        }
+
+        function selectQuickChoice(btn, choice) {
+            document.querySelectorAll('.choice-btn').forEach(function(b) {
+                b.classList.remove('correct', 'wrong');
+            });
+            selectedChoice = choice;
+            btn.classList.add('selected');
+        }
+
+        function checkAnswer() {
+            attempts++;
+            var isCorrect = false;
+            var feedbackText = '';
+            var feedbackClass = '';
+            var userAnswer = null;
+
+            if (currentMode === 'quick') {
+                if (selectedChoice === null) {
+                    feedbackText = String.fromCodePoint(0x1F446) + " Choisis une reponse d'abord !";
+                    feedbackClass = 'hint';
+                } else {
+                    userAnswer = selectedChoice;
+                    isCorrect = userAnswer === currentExercise.answer;
+                }
+            } else {
+                var input = document.getElementById('answerInput');
+                if (input) {
+                    userAnswer = parseInt(input.value);
+                    if (isNaN(userAnswer)) {
+                        feedbackText = String.fromCodePoint(0x1F446) + " Ecris un nombre d'abord !";
+                        feedbackClass = 'hint';
+                    } else {
+                        isCorrect = userAnswer === currentExercise.answer;
+                    }
+                }
+            }
+
+            if (feedbackClass === 'hint') {
+                feedbackEl.textContent = feedbackText;
+                feedbackEl.className = 'feedback show ' + feedbackClass;
+                return;
+            }
+
+            stopTimer();
+            var elapsed = Math.floor((Date.now() - startTime) / 1000);
+
+            if (isCorrect) {
+                streak++;
+                stars++;
+                if (elapsed < 10) stars++; // Bonus for speed
+                starCount.textContent = stars;
+                streakDisplay.textContent = String.fromCodePoint(0x1F525) + ' Serie: ' + streak;
+
+                feedbackText = String.fromCodePoint(0x1F389) + ' Bravo ! La reponse est ' + currentExercise.answer + ' ! ';
+                if (elapsed < 10) feedbackText += String.fromCodePoint(0x26A1) + ' Super rapide !';
+                feedbackClass = 'success';
+
+                if (currentMode === 'quick') {
+                    document.querySelectorAll('.choice-btn').forEach(function(b) {
+                        if (parseInt(b.textContent) === currentExercise.answer) b.classList.add('correct');
+                    });
+                } else {
+                    document.getElementById('answerInput').classList.add('correct');
+                }
+
+                createSparkles();
+                speakText("Bravo ! C'est correct !");
+                nextBtn.style.display = 'inline-block';
+                checkBtn.style.display = 'none';
+
+                // Show explanation
+                setTimeout(function() {
+                    var expDiv = document.createElement('div');
+                    expDiv.className = 'instruction';
+                    expDiv.style.marginTop = '1rem';
+                    expDiv.style.background = '#E8F8F5';
+                    expDiv.style.borderColor = 'var(--success)';
+                    expDiv.textContent = String.fromCodePoint(0x1F4A1) + ' ' + currentExercise.explanation;
+                    exerciseContainer.appendChild(expDiv);
+                }, 500);
+
+            } else {
+                streak = 0;
+                streakDisplay.textContent = String.fromCodePoint(0x1F525) + ' Serie: ' + streak;
+                feedbackText = String.fromCodePoint(0x274C) + " Ce n'est pas ca. Essaie encore !";
+                feedbackClass = 'error';
+
+                if (currentMode === 'quick') {
+                    document.querySelectorAll('.choice-btn').forEach(function(b) {
+                        if (parseInt(b.textContent) === selectedChoice) b.classList.add('wrong');
+                    });
+                } else {
+                    document.getElementById('answerInput').classList.add('wrong');
+                }
+
+                speakText("Essaie encore, tu peux y arriver !");
+                if (attempts >= 2) {
+                    hintBtn.style.display = 'inline-block';
+                }
+            }
+
+            feedbackEl.textContent = feedbackText;
+            feedbackEl.className = 'feedback show ' + feedbackClass;
+        }
+
+        function showHint() {
+            feedbackEl.textContent = String.fromCodePoint(0x1F4A1) + ' ' + currentExercise.hint;
+            feedbackEl.className = 'feedback show hint';
+            speakText(currentExercise.hint);
+        }
+
+        function nextExercise() {
+            currentExerciseIndex++;
+            selectedChoice = null;
+            checkBtn.style.display = 'inline-block';
+            loadExercise();
+        }
+
+        function showLevelComplete() {
+            var starStr = '';
+            for (var i = 0; i < Math.min(stars, 5); i++) starStr += String.fromCodePoint(0x2B50);
+            document.getElementById('modalStars').textContent = starStr;
+            levelModal.classList.add('active');
+            createConfetti();
+            speakText("Felicitations ! Tu as termine le niveau !");
+        }
+
+        function nextLevel() {
+            level++;
+            levelNum.textContent = level;
+            levelModal.classList.remove('active');
+            celebration.classList.remove('active');
+            celebration.innerHTML = '';
+            currentExerciseIndex = 0;
+            loadExercise();
+        }
+
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                var utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'fr-FR';
+                utterance.rate = 0.9;
+                utterance.pitch = 1.1;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function speakCurrent() {
+            var text = currentExercise.instruction + '. ' + currentExercise.problem;
+            speakText(text);
+        }
+
+        function createSparkles() {
+            var emojis = [String.fromCodePoint(0x2B50), String.fromCodePoint(0x2728), String.fromCodePoint(0x1F31F), String.fromCodePoint(0x1F4AB)];
+            for (var i = 0; i < 8; i++) {
+                (function(idx) {
+                    setTimeout(function() {
+                        var sparkle = document.createElement('div');
+                        sparkle.className = 'sparkle';
+                        sparkle.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                        sparkle.style.left = Math.random() * window.innerWidth + 'px';
+                        sparkle.style.top = Math.random() * window.innerHeight + 'px';
+                        document.body.appendChild(sparkle);
+                        setTimeout(function() { sparkle.remove(); }, 1000);
+                    }, idx * 100);
+                })(i);
+            }
+        }
+
+        function createConfetti() {
+            celebration.classList.add('active');
+            var colors = ['#FF6B35', '#00B4D8', '#FFD60A', '#2ECC71', '#9B59B6', '#E74C3C'];
+
+            for (var i = 0; i < 50; i++) {
+                var confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDelay = Math.random() * 2 + 's';
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                celebration.appendChild(confetti);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
